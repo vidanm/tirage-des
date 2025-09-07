@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Opérations avec 2 Dés</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            background-color: transparent;
+            padding: 60px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .dice-container {
+            display: flex;
+            justify-content: center;
+            gap: 80px;
+            margin: 50px 0;
+        }
+        .dice-container.single-mode {
+            gap: 0;
+        }
+        .dice-container.single-mode #dice2 {
+            display: none;
+        }
+        .dice {
+            width: 300px;
+            height: 300px;
+            border: 8px solid #333;
+            border-radius: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            gap: 16px;
+            padding: 24px;
+            background-color: white;
+            cursor: pointer;
+            transition: all 0.5s ease;
+        }
+        .dice-dot {
+            width: 54px;
+            height: 54px;
+            background-color: #333;
+            border-radius: 50%;
+            align-self: center;
+            justify-self: center;
+        }
+        .dice:hover {
+            background-color: #f0f0f0;
+            transform: scale(1.05);
+        }
+        .controls {
+            text-align: center;
+            margin: 40px 0;
+        }
+        button {
+            background-color: white;
+            color: #333;
+            border: 4px solid #333;
+            padding: 16px 24px;
+            border-radius: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:hover {
+            background-color: #f0f0f0;
+            transform: scale(1.05);
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            font-size: 32px;
+            margin-bottom: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <div class="dice-container">
+            <div class="dice" id="dice1" onclick="cycleDice(1)"></div>
+            <div class="dice" id="dice2" onclick="cycleDice(2)"></div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="toggleMode()"><span id="mode-text">2 DÉS</span></button>
+        </div>
+        
+        <div id="hidden-text" style="display: none; font-size: 24px; color: #666; margin: 20px 0; font-weight: bold;">
+            Appuyez sur Espace pour relancer
+        </div>
+    </div>
+
+    <script>
+        let dice1Value = 5;
+        let dice2Value = 1;
+        let singleDiceMode = false;
+        let diceVisible = true;
+
+        function getDicePattern(value) {
+            const patterns = {
+                1: [false, false, false, false, true, false, false, false, false],
+                2: [true, false, false, false, false, false, false, false, true],
+                3: [true, false, false, false, true, false, false, false, true],
+                4: [true, false, true, false, false, false, true, false, true],
+                5: [true, false, true, false, true, false, true, false, true]
+            };
+            return patterns[value] || patterns[1];
+        }
+
+        function renderDice(diceId, value) {
+            const dice = document.getElementById(diceId);
+            const pattern = getDicePattern(value);
+            dice.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                const dot = document.createElement('div');
+                if (pattern[i]) {
+                    dot.className = 'dice-dot';
+                }
+                dice.appendChild(dot);
+            }
+        }
+
+        function updateDisplay() {
+            const dice1Element = document.getElementById('dice1');
+            const dice2Element = document.getElementById('dice2');
+            const diceContainer = document.querySelector('.dice-container');
+            
+            // Gestion du mode single
+            if (singleDiceMode) {
+                diceContainer.classList.add('single-mode');
+            } else {
+                diceContainer.classList.remove('single-mode');
+            }
+            
+            const hiddenText = document.getElementById('hidden-text');
+            
+            if (!diceVisible) {
+                dice1Element.style.opacity = '0';
+                dice1Element.style.transform = 'scale(0.8)';
+                dice2Element.style.opacity = '0';
+                dice2Element.style.transform = 'scale(0.8)';
+                hiddenText.style.display = 'block';
+                return;
+            } else {
+                dice1Element.style.opacity = '1';
+                dice1Element.style.transform = 'scale(1)';
+                dice2Element.style.opacity = '1';
+                dice2Element.style.transform = 'scale(1)';
+                hiddenText.style.display = 'none';
+            }
+            
+            if (singleDiceMode) {
+                renderDice('dice1', dice2Value);
+                dice1Element.style.visibility = 'visible';
+                // dice2 est caché par CSS dans single-mode
+            } else {
+                renderDice('dice1', dice1Value);
+                renderDice('dice2', dice2Value);
+                dice1Element.style.visibility = 'visible';
+                dice2Element.style.visibility = 'visible';
+            }
+        }
+
+        function rollDice() {
+            const previousDice2 = dice2Value;
+            
+            if (!singleDiceMode) {
+                dice1Value = 5; // Bloqué à 5 en mode 2 dés
+            }
+            
+            // Générer une nouvelle valeur différente de l'ancienne
+            do {
+                dice2Value = Math.floor(Math.random() * 5) + 1; // 1 à 5
+            } while (dice2Value === previousDice2);
+            
+            diceVisible = true;
+            updateDisplay();
+        }
+
+        function cycleDice(diceNumber) {
+            if (singleDiceMode) {
+                // En mode 1 dé, seul le premier dé est cliquable
+                if (diceNumber === 1) {
+                    dice2Value = dice2Value === 5 ? 1 : dice2Value + 1;
+                }
+            } else {
+                // En mode 2 dés
+                if (diceNumber === 1) {
+                    dice1Value = 5; // Le premier dé reste bloqué à 5
+                } else {
+                    dice2Value = dice2Value === 5 ? 1 : dice2Value + 1;
+                }
+            }
+            updateDisplay();
+        }
+
+        function toggleMode() {
+            singleDiceMode = !singleDiceMode;
+            document.getElementById('mode-text').textContent = singleDiceMode ? '1 DÉ' : '2 DÉS';
+            updateDisplay();
+        }
+
+
+        // Gestion des touches
+        document.addEventListener('keydown', function(event) {
+            if (event.code === 'Space') {
+                event.preventDefault(); // Empêche le défilement de la page
+                
+                if (diceVisible) {
+                    // Si les dés sont visibles, les cacher
+                    diceVisible = false;
+                    updateDisplay();
+                } else {
+                    // Si les dés sont cachés, les relancer et les afficher
+                    rollDice();
+                }
+            }
+        });
+
+        // Initialiser l'affichage
+        updateDisplay();
+    </script>
+</body>
+</html>
